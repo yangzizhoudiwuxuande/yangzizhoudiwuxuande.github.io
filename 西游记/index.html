@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三打白骨精</title>
+<style>
+  :root {
+    --bg: #f6f1e7;
+    --bg-soft: #efe7d8;
+    --text: #2f2b26;
+    --muted: #8a8172;
+    --accent: #a63a2c;
+    --rule: #ddd3c2;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #1b1a18;
+    --bg-soft: #232120;
+    --text: #d9d3c7;
+    --muted: #8c8478;
+    --accent: #d4785f;
+    --rule: #3a3733;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC",
+                 "SimSun", "STSong", serif;
+    font-size: 18px;
+    line-height: 2;
+    -webkit-font-smoothing: antialiased;
+    transition: background .3s ease, color .3s ease;
+  }
+
+  /* 顶部阅读进度条 */
+  #progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 0%;
+    background: var(--accent);
+    z-index: 100;
+    transition: width .1s linear;
+  }
+
+  /* 右上角工具按钮 */
+  .toolbar {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 101;
+    display: flex;
+    gap: 8px;
+  }
+
+  .toolbar button {
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1;
+    padding: 9px 14px;
+    color: var(--muted);
+    background: var(--bg-soft);
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color .2s, border-color .2s, background .2s;
+  }
+
+  .toolbar button:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  /* 正文容器 */
+  .page {
+    max-width: 43em;
+    margin: 0 auto;
+    padding: 84px 26px 110px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 3.2em;
+    padding-bottom: 2em;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 2.1em;
+    font-weight: 700;
+    letter-spacing: .22em;
+    text-indent: .22em;
+    color: var(--text);
+  }
+
+  article p {
+    margin: 0 0 1.05em;
+    text-indent: 2em;
+    text-align: justify;
+    word-break: break-word;
+  }
+
+  article p:last-child { margin-bottom: 0; }
+
+  /* 结尾装饰 */
+  .ending {
+    margin-top: 3em;
+    text-align: center;
+    color: var(--muted);
+    letter-spacing: .6em;
+    text-indent: .6em;
+    font-size: .9em;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  @media (max-width: 640px) {
+    body { font-size: 16.5px; line-height: 1.95; }
+    .page { padding: 76px 20px 90px; }
+    h1 { font-size: 1.6em; letter-spacing: .16em; text-indent: .16em; }
+    .toolbar { top: 10px; right: 10px; }
+    .toolbar button { padding: 7px 11px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<div class="toolbar">
+  <button id="themeBtn" type="button" aria-label="切换深浅色">🌙 夜间</button>
+</div>
+
+<div class="page">
+
+  <header>
+    <h1>三打白骨精</h1>
+  </header>
+
+  <article>
+
+    <p>唐僧师徒四人离了五庄观，一路向西。走了多日，山路渐险，林深草密。这日来到一座高山前，唐僧在马上抬头观看，只见峰峦重叠，云雾缭绕，山道两旁古木参天，不见人烟。唐僧道：“徒弟们，这山如此险峻，须要仔细。”孙悟空笑道：“师父放心，有老孙在，怕什么山高路险。”猪八戒挑着担子，哼哼唧唧道：“这山看着就阴森，莫要有什么妖精。”沙僧道：“二哥休要胡说，只管走路。”</p>
+
+    <p>正说间，唐僧觉得腹中饥饿，便叫悟空去化些斋饭。悟空纵身跳上云端，手搭凉棚四下观看，见南边山坳里有一片桃林，便对唐僧道：“师父，那边有桃子，老孙去摘些来。”唐僧叮嘱道：“快去快回，不可惹事。”悟空应了一声，一个筋斗去了。八戒见悟空走远，便道：“师父，这猴子一去，不知又要多久，我们不如慢慢走。”唐僧依言，师徒三人沿山路前行。</p>
+
+    <p>却说这山中有一妖精，名唤白骨夫人，乃是多年白骨成精。她早听说唐僧是金蝉子转世，吃他一块肉便可长生不老。此时她在云端看见唐僧师徒，又见孙悟空远去，心中暗喜，便摇身一变，变作一个年轻村姑，生得眉清目秀，手提一只青砂罐，罐里装着些饭菜，另有一瓶水，沿着山路迎上来。</p>
+
+    <p>唐僧正走间，忽见前面走来一个女子，便问八戒：“那是什么人？”八戒一见，忙道：“师父，是个送饭的村姑。”那女子走到近前，施礼道：“长老从哪里来？我这罐中有饭，瓶中有水，若长老不嫌，请用些。”唐僧道：“女施主，你独自在这山中行走，不怕虎狼么？”女子道：“我家就在山后，父母在堂，我是给地里送饭的。”八戒闻见饭香，早忍不住，伸手就要去接。沙僧道：“二哥，且等大师兄回来。”</p>
+
+    <p>正说着，孙悟空摘了桃子回来，落在前边，一眼看见那女子，火眼金睛早已识破，叫道：“妖怪！敢来哄我师父！”掣出金箍棒，照头便打。那女子见势不妙，使个解尸法，脱了真身，把一具假尸留在地上，自己化风逃去。唐僧见悟空举棒打死一个女子，大惊道：“悟空，你怎么无故伤人性命！”悟空道：“师父，这女子是妖精变的，罐里哪是饭菜，都是些长蛆、青蛙、癞蛤蟆。”唐僧低头看时，那罐子滚落在地，果然饭菜都变了原形。唐僧有些疑惑，八戒却道：“师父，这猴子使障眼法，故意变出这些来哄你。好好一个女子，被他打死了。”唐僧听了，便念起紧箍咒。悟空头痛难忍，倒地叫道：“师父莫念！莫念！”唐僧道：“出家人慈悲为本，你怎么连伤人命？”悟空道：“师父，若不打死她，她就要害你。”唐僧道：“胡说！这般女子有什么害人之处？”悟空再三解说，唐僧才住了口，道：“这次饶你，下次不可。”悟空连声应诺。</p>
+
+    <p>师徒继续前行。白骨精逃回洞中，心中不甘，又生一计。她摇身一变，变作一个老妇人，年纪七八十岁，拄着一根竹杖，哭哭啼啼沿山路走来，口中叫道：“女儿呀，你在哪里？”唐僧远远看见，道：“怎么又来了一个老妇？”八戒道：“师父，这定是刚才那女子的母亲，来找女儿了。”唐僧道：“若如此，悟空又闯祸了。”老妇人走到近前，看见地上假尸，便哭道：“我的女儿呀，你死得好苦！”唐僧连忙下马，道：“老妈妈，你女儿在哪里？”老妇人指着地上道：“这不是我女儿么？你们为何害她？”唐僧无言可对。八戒道：“师父，你看，人家母亲找来了。”</p>
+
+    <p>孙悟空在旁看得明白，知道这老妇仍是白骨精所变，便道：“师父，这老妇也是妖精。”唐僧道：“你这猴子，刚才打死女儿，如今又要打母亲么？”悟空道：“她不是人，是妖怪变化的。”老妇人见悟空识破，转身要走。悟空不容她走，举棒打去。白骨精又使解尸法，留下一具假尸，真身逃走。唐僧见悟空又打死一个老妇，大怒道：“你这泼猴，连伤二命，实在可恨！”便念起紧箍咒，念得悟空满地打滚。八戒在旁道：“师父，这猴子无法无天，不如赶他走。”唐僧道：“悟空，你走吧，我不要你这徒弟了。”悟空忍痛道：“师父，我走了，谁保你西行？”唐僧道：“我有八戒、沙僧，不用你管。”悟空道：“师父，我若走了，只怕你到不得西天。”沙僧也劝道：“师父，大师兄一路降妖除怪，功劳不小，还望宽恕。”唐僧怒气未消，道：“再饶你一次，若再伤人，定不饶你。”悟空只得谢过，心中暗想：这妖精三次变化，定要害师父，我须相机行事。</p>
+
+    <p>白骨精两次未能得手，心中更恨。她回到洞中，又变作一个老公公，白发白须，身穿旧衣，手拄拐杖，装作寻找老伴和女儿，一步一步向唐僧走来。唐僧见前面又来一个老翁，心中惊疑。八戒道：“师父，这定是那女子的父亲，一家人都找来了。”唐僧道：“这便如何是好？”老翁走到近前，见地上假尸，便哭道：“我的老伴呀，我的女儿呀，你们死得好惨！”唐僧连忙上前道：“老施主，贫僧有礼。”老翁道：“你们出家人，为何害我一家？”唐僧道：“贫僧不曾害人。”老翁指着悟空道：“定是这毛脸和尚行凶。”八戒道：“正是他，正是他。”悟空在旁看得真切，知道这老翁还是白骨精所变，心想：我若再打，师父定要念咒赶我；我若不打，师父必遭毒手。于是暗中念动真言，叫来土地、山神，道：“你们与我作证，这老翁是妖精所变。”土地、山神道：“大圣放心，我等看得明白。”</p>
+
+    <p>悟空便对唐僧道：“师父，这老翁实是妖精，且看老孙打他。”唐僧道：“你已连伤二命，还要行凶？”悟空道：“这次若打错了，老孙甘愿受罚。”说罢举棒打去。白骨精见悟空又来，急要脱身，却被土地、山神暗中拦住，不能逃走。悟空一棒正中，妖精现了原形，倒在地上，原来是一堆白骨，脊梁上还有“白骨夫人”四个字。唐僧上前一看，惊道：“怎会如此？”悟空道：“师父，你看，她本是白骨成精，三次变化害你。”唐僧见了白骨，本该明白，八戒却又道：“师父，这猴子怕你念咒，故意把死人变成白骨哄你。”唐僧听了，又信了八戒，道：“悟空，你这猴头，屡次行凶，又使障眼法骗我，我断不能留你。”悟空道：“师父，这白骨明明是妖精原形，如何是假的？”唐僧道：“我亲眼见你连伤三命，你还有何说？”便叫沙僧取出纸笔，写下贬书，递与悟空道：“你走吧，从今以后，我不是你师父，你也不是我徒弟。”</p>
+
+    <p>悟空接过贬书，眼中流泪，道：“师父，我自东土随你西来，一路降妖除怪，不想今日被逐。”唐僧道：“不必多言。”悟空道：“师父，我走之后，你须仔细。若遇危险，可念紧箍咒，老孙就来。”唐僧不语。悟空又对沙僧道：“沙师弟，你好好保护师父，莫叫八戒误事。”沙僧点头。八戒道：“你快走吧，莫要啰嗦。”悟空又拜了唐僧四拜，唐僧转身不受。悟空只得起身，依依不舍，驾云返回花果山去了。</p>
+
+    <p>唐僧见悟空去远，便与八戒、沙僧收拾行李，继续西行。八戒挑担，沙僧牵马，三人沿山路走去。山路寂寂，林鸟无声，唐僧回头望了望悟空去的方向，叹了口气，也不言语，只催马向前。</p>
+
+  </article>
+
+  <p class="ending">· 终 ·</p>
+
+</div>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('themeBtn');
+    var bar = document.getElementById('progress');
+    var KEY = 'sanda-baigujing-theme';
+
+    // 读取上次主题，或跟随系统
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) {}
+    var prefersDark = window.matchMedia &&
+                      window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var theme = saved || (prefersDark ? 'dark' : 'light');
+
+    function applyTheme(t) {
+      root.setAttribute('data-theme', t);
+      btn.textContent = t === 'dark' ? '☀️ 日间' : '🌙 夜间';
+    }
+
+    applyTheme(theme);
+
+    btn.addEventListener('click', function () {
+      theme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(theme);
+      try { localStorage.setItem(KEY, theme); } catch (e) {}
+    });
+
+    // 阅读进度
+    function updateProgress() {
+      var h = document.documentElement;
+      var total = h.scrollHeight - h.clientHeight;
+      var pct = total > 0 ? (h.scrollTop || document.body.scrollTop) / total * 100 : 0;
+      bar.style.width = Math.min(100, Math.max(0, pct)) + '%';
+    }
+
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress);
+    updateProgress();
+  })();
+</script>
+
+</body>
+</html>
