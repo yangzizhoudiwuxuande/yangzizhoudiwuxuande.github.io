@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>极速打字 · Typing Rush</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --dim: #2b3550;
+    --text: #dbe4f5;
+    --green: #5ce1a0;
+    --red: #ff5d6c;
+    --cyan: #61dafb;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #05070d;
+  }
+
+  /* ---------- 16:9 舞台（Poki 要求） ---------- */
+  .stage-frame {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 18% 12%, #16223d 0%, #080c16 55%, #05070d 100%);
+    overflow: hidden;
+  }
+  .stage-frame::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 80% 15%, rgba(97, 218, 251, .10), transparent 45%),
+      radial-gradient(circle at 12% 85%, rgba(92, 225, 160, .10), transparent 45%);
+    pointer-events: none;
+  }
+
+  /* 固定 960×540 设计基准，整体等比缩放 */
+  .app {
+    position: relative;
+    flex: none;
+    width: 960px;
+    height: 540px;
+    padding: 22px 26px 16px;
+    border-radius: 20px;
+    background: linear-gradient(180deg, rgba(255,255,255,.065), rgba(255,255,255,.018));
+    border: 1px solid rgba(255,255,255,.09);
+    box-shadow: 0 26px 70px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08);
+    backdrop-filter: blur(10px);
+    color: var(--text);
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+    -webkit-font-smoothing: antialiased;
+    transform-origin: center center;
+    overflow: hidden;
+  }
+
+  /* ---------- 顶部栏 ---------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .topbar h1 {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: #8b97b5;
+  }
+  .lang-select {
+    flex: 0 0 auto;
+    max-width: 46%;
+    font-family: inherit;
+    font-size: 12px;
+    letter-spacing: .04em;
+    color: #c9d3e8;
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+    outline: none;
+    transition: border-color .2s, background .2s;
+  }
+  .lang-select:hover { border-color: rgba(97,218,251,.4); }
+  .lang-select:focus { border-color: rgba(97,218,251,.6); }
+  .lang-select option,
+  .lang-select optgroup { background: #101827; color: #dbe4f5; }
+
+  /* ---------- 统计面板 ---------- */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px;
+    margin-bottom: 14px;
+  }
+  .stat {
+    padding: 9px 7px;
+    text-align: center;
+    border-radius: 11px;
+    background: rgba(255,255,255,.045);
+    border: 1px solid rgba(255,255,255,.055);
+  }
+  .stat .value {
+    display: block;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--green);
+    font-variant-numeric: tabular-nums;
+    transition: color .2s;
+  }
+  .stat .label {
+    display: block;
+    margin-top: 4px;
+    font-size: 9px;
+    letter-spacing: .14em;
+    color: #6c7794;
+  }
+  #timer.hurry { color: var(--red); }
+
+  /* ---------- 单词区 ---------- */
+  .stage { position: relative; }
+
+  .viewport {
+    position: relative;
+    height: 104px;
+    overflow: hidden;
+    border-radius: 13px;
+    background: rgba(0,0,0,.22);
+    border: 1px solid rgba(255,255,255,.045);
+    display: flex;
+    align-items: center;
+  }
+
+  .words {
+    position: relative;
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    padding-left: 22px;
+    will-change: transform;
+    transition: transform .18s cubic-bezier(.22,.61,.36,1);
+  }
+
+  .word {
+    flex: 0 0 auto;
+    margin-right: .62em;
+    font-size: 30px;
+    line-height: 1.2;
+    color: var(--dim);
+    transition: color .18s;
+    user-select: none;
+  }
+  .word.active { color: #8f9fc4; }
+  .word.done   { color: #1f2740; }
+  .word.done .char.correct { color: #245c47; }
+
+  .char { display: inline-block; transition: color .09s; }
+  .char.correct { color: var(--green); }
+  .char.caret {
+    color: #ffffff;
+    background: rgba(97, 218, 251, .22);
+    border-radius: 4px;
+    box-shadow: 0 0 14px rgba(97, 218, 251, .35);
+  }
+  .char.error {
+    color: var(--red) !important;
+    background: rgba(255, 93, 108, .16);
+    border-radius: 4px;
+    animation: shake .18s ease;
+  }
+
+  .word.multi {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    margin-right: .9em;
+  }
+  .word.multi .display-text {
+    font-size: 32px;
+    line-height: 1.15;
+    transition: color .18s;
+  }
+  .word.multi .input-text {
+    display: flex;
+    margin-top: 3px;
+    font-size: 13px;
+    letter-spacing: .04em;
+    line-height: 1.2;
+  }
+  .word.multi .input-text .char { font-size: 13px; }
+  .word.multi .display-text.complete { color: var(--green); }
+  .word.multi.done .display-text.complete { color: #245c47; }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    30% { transform: translateX(-3px); }
+    70% { transform: translateX(3px); }
+  }
+
+  /* ---------- 遮罩层（限制在 16:9 画布内） ---------- */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(5, 8, 15, .82);
+    backdrop-filter: blur(8px);
+    transition: opacity .28s ease, visibility .28s ease;
+    z-index: 50;
+    border-radius: 20px;
+  }
+  .overlay.hidden { opacity: 0; visibility: hidden; }
+
+  .card {
+    width: min(440px, 100%);
+    text-align: center;
+    padding: 26px 32px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.02));
+    border: 1px solid rgba(255,255,255,.1);
+    box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .card h2 {
+    font-size: 21px;
+    letter-spacing: .06em;
+    margin-bottom: 10px;
+    color: #f2f6ff;
+  }
+  .ov-text {
+    font-size: 13px;
+    line-height: 1.85;
+    color: #8b97b5;
+    margin-bottom: 18px;
+  }
+  .ov-text .dim { color: #5a6584; }
+
+  kbd {
+    display: inline-block;
+    padding: 1px 7px;
+    font-family: inherit;
+    font-size: 11px;
+    color: #c3cde4;
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.14);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+  }
+
+  button.primary {
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    padding: 11px 28px;
+    color: #041018;
+    background: linear-gradient(135deg, #5ce1a0, #61dafb);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(92, 225, 160, .25);
+    transition: transform .12s ease, box-shadow .2s ease, filter .2s;
+  }
+  button.primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(92,225,160,.38); }
+  button.primary:active { transform: translateY(0) scale(.97); }
+
+  .result {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    margin: 2px 0;
+  }
+  .result > div { display: flex; flex-direction: column; align-items: center; }
+  .result b {
+    font-size: 28px;
+    color: var(--green);
+    font-variant-numeric: tabular-nums;
+  }
+  .result span {
+    font-size: 9px;
+    letter-spacing: .14em;
+    color: #6c7794;
+    margin-top: 3px;
+  }
+
+  .tier {
+    font-size: 42px;
+    line-height: 1;
+    margin: 4px 0 8px;
+  }
+  .tier-name {
+    font-size: 12px;
+    letter-spacing: .3em;
+    font-weight: 700;
+    color: var(--cyan);
+    margin-bottom: 14px;
+  }
+
+  .confetti {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 99;
+    overflow: hidden;
+  }
+  .confetti i {
+    position: absolute;
+    top: -14px;
+    width: 8px;
+    height: 14px;
+    border-radius: 2px;
+    opacity: .9;
+    animation: fall linear forwards;
+  }
+  @keyframes fall {
+    to { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* ---------- 虚拟键盘 ---------- */
+  .keyboard {
+    display: none;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 16px;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  body.touch .keyboard { display: flex; }
+
+  .kb-row {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .keyboard .key {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 58px;
+    height: 40px;
+    padding: 0;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: #c9d3e8;
+    background: rgba(255,255,255,.06);
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 8px;
+    box-shadow: none;
+    cursor: pointer;
+    transform: none;
+    transition: background .1s ease, transform .08s ease, color .1s ease;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .keyboard .key:hover { transform: none; box-shadow: none; }
+  .keyboard .key:active,
+  .keyboard .key.pressed {
+    background: rgba(97, 218, 251, .24);
+    color: #ffffff;
+    transform: scale(.93);
+  }
+  .keyboard .key-wide {
+    flex: 1.6 1 0;
+    max-width: 90px;
+    font-size: 16px;
+  }
+  .keyboard .key-space {
+    flex: 5 1 0;
+    max-width: none;
+    font-size: 10px;
+    letter-spacing: .3em;
+    color: #9aa7c4;
+  }
+
+  /* ---------- 进度条 & 提示 ---------- */
+  .timebar {
+    height: 4px;
+    margin-top: 14px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255,255,255,.07);
+  }
+  #timefill {
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #5ce1a0, #61dafb);
+    transition: width .1s linear, background .3s;
+  }
+  #timefill.low { background: linear-gradient(90deg, #ff5d6c, #ff9d5c); }
+
+  .hint {
+    margin-top: 10px;
+    font-size: 10px;
+    line-height: 1.7;
+    color: #59637f;
+    text-align: center;
+  }
+
+  /* ---------- 竖屏提示 ---------- */
+  .rotate-hint {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: #05070d;
+    color: #c9d3e8;
+    font-size: 14px;
+    letter-spacing: .1em;
+    text-align: center;
+    padding: 30px;
+  }
+  @media (orientation: portrait) and (pointer: coarse) {
+    .rotate-hint { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<div class="rotate-hint">请横屏游玩 · Rotate your device</div>
+
+<div class="stage-frame" id="stage-frame">
+  <div class="app" id="app">
+
+    <div class="topbar">
+      <h1 id="title">⚡ 极速打字 · Typing Rush</h1>
+      <select id="lang-select" class="lang-select" aria-label="Language">
+        <optgroup label="中文 & 东亚">
+          <option value="zh">中文（拼音）</option>
+          <option value="ja">日本語（ローマ字）</option>
+          <option value="ko">한국어 (로마자)</option>
+          <option value="vi">Tiếng Việt</option>
+        </optgroup>
+        <optgroup label="南亚 & 中东">
+          <option value="th">ไทย (ถอดเสียง)</option>
+          <option value="hi">हिन्दी (रोमन)</option>
+          <option value="ar">العربية (نقحرة)</option>
+        </optgroup>
+        <optgroup label="Europe">
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+          <option value="it">Italiano</option>
+          <option value="pt">Português</option>
+          <option value="ru">Русский</option>
+          <option value="nl">Nederlands</option>
+          <option value="pl">Polski</option>
+          <option value="tr">Türkçe</option>
+          <option value="sv">Svenska</option>
+          <option value="el">Ελληνικά</option>
+        </optgroup>
+        <optgroup label="Other">
+          <option value="id">Bahasa Indonesia</option>
+        </optgroup>
+      </select>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><span class="value" id="timer">60</span><span class="label" id="timer-label">剩余时间</span></div>
+      <div class="stat"><span class="value" id="wpm">0</span><span class="label" id="wpm-label">WPM</span></div>
+      <div class="stat"><span class="value" id="acc">100%</span><span class="label" id="acc-label">准确率</span></div>
+      <div class="stat"><span class="value" id="count">0</span><span class="label" id="count-label">单词数</span></div>
+    </div>
+
+    <div class="stage">
+      <div class="viewport" id="viewport">
+        <div class="words" id="words"></div>
+      </div>
+    </div>
+
+    <div class="keyboard" id="keyboard" aria-label="虚拟键盘"></div>
+
+    <div class="timebar"><div id="timefill"></div></div>
+
+    <p class="hint" id="hint">
+      打错的字符会被忽略并计入失误 · <kbd>Backspace</kbd> 删除 · <kbd>空格</kbd> 进入下一个单词
+    </p>
+
+    <div class="overlay" id="overlay">
+      <div class="card">
+        <h2 id="ov-title">准备开始</h2>
+        <div class="ov-text" id="ov-text">
+          60 秒内打出尽可能多的单词<br />
+          <span class="dim">按 <kbd>空格</kbd> / <kbd>Enter</kbd> 或点击按钮开始</span>
+        </div>
+        <button class="primary" id="ov-btn">开始挑战</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ================================================================
+     多语言词库
+  ================================================================ */
+  const LANGUAGES = {
+    zh: {
+      name: '中文（拼音）', ui: 'zh',
+      words: [
+        ['你好','nihao'],['世界','shijie'],['学习','xuexi'],['朋友','pengyou'],['时间','shijian'],
+        ['中国','zhongguo'],['电脑','diannao'],['手机','shouji'],['音乐','yinyue'],['快乐','kuaile'],
+        ['生活','shenghuo'],['工作','gongzuo'],['家庭','jiating'],['城市','chengshi'],['天气','tianqi'],
+        ['喜欢','xihuan'],['梦想','mengxiang'],['希望','xiwang'],['努力','nuli'],['坚持','jianchi'],
+        ['成功','chenggong'],['未来','weilai'],['今天','jintian'],['明天','mingtian'],['早上','zaoshang'],
+        ['晚上','wanshang'],['老师','laoshi'],['学生','xuesheng'],['医院','yiyuan'],['火车','huoche'],
+        ['飞机','feiji'],['苹果','pingguo'],['香蕉','xiangjiao'],['咖啡','kafei'],['牛奶','niunai'],
+        ['面包','mianbao'],['美丽','meili'],['安静','anjing'],['热闹','renao'],['风景','fengjing'],
+        ['大海','dahai'],['森林','senlin'],['天空','tiankong'],['星星','xingxing'],['月亮','yueliang']
+      ]
+    },
+    ja: {
+      name: '日本語（ローマ字）', ui: 'en',
+      words: [
+        ['こんにちは','konnichiwa'],['ありがとう','arigatou'],['おはよう','ohayou'],['こんばんは','konbanwa'],
+        ['さようなら','sayounara'],['はい','hai'],['いいえ','iie'],['水','mizu'],['火','hi'],['空','sora'],
+        ['海','umi'],['山','yama'],['川','kawa'],['木','ki'],['花','hana'],['鳥','tori'],['犬','inu'],
+        ['猫','neko'],['家','ie'],['学校','gakkou'],['友達','tomodachi'],['先生','sensei'],['学生','gakusei'],
+        ['日本','nihon'],['世界','sekai'],['時間','jikan'],['今日','kyou'],['明日','ashita'],['昨日','kinou'],
+        ['朝','asa'],['夜','yoru'],['春','haru'],['夏','natsu'],['秋','aki'],['冬','fuyu'],['愛','ai'],
+        ['夢','yume'],['希望','kibou'],['平和','heiwa'],['幸せ','shiawase']
+      ]
+    },
+    ko: {
+      name: '한국어 (로마자)', ui: 'en',
+      words: [
+        ['안녕','annyeong'],['감사','gamsa'],['사랑','sarang'],['물','mul'],['불','bul'],['하늘','haneul'],
+        ['바다','bada'],['산','san'],['강','gang'],['나무','namu'],['꽃','kkot'],['새','sae'],['개','gae'],
+        ['고양이','goyangi'],['집','jip'],['학교','hakgyo'],['친구','chingu'],['선생님','seonsaengnim'],
+        ['학생','haksaeng'],['한국','hanguk'],['세계','segye'],['시간','sigan'],['오늘','oneul'],
+        ['내일','naeil'],['어제','eoje'],['아침','achim'],['밤','bam'],['봄','bom'],['여름','yeoreum'],
+        ['가을','gaeul'],['겨울','gyeoul'],['꿈','kkum'],['희망','huimang'],['평화','pyeonghwa'],
+        ['행복','haengbok'],['음악','eumak'],['영화','yeonghwa'],['책','chaek'],['커피','keopi'],['사과','sagwa']
+      ]
+    },
+    vi: {
+      name: 'Tiếng Việt', ui: 'en',
+      words: [
+        ['xin chào','xin chao'],['cảm ơn','cam on'],['tạm biệt','tam biet'],['nước','nuoc'],['lửa','lua'],
+        ['trời','troi'],['biển','bien'],['núi','nui'],['sông','song'],['cây','cay'],['hoa','hoa'],['chim','chim'],
+        ['chó','cho'],['mèo','meo'],['nhà','nha'],['trường','truong'],['bạn','ban'],['thầy','thay'],
+        ['học sinh','hoc sinh'],['việt nam','viet nam'],['thế giới','the gioi'],['thời gian','thoi gian'],
+        ['hôm nay','hom nay'],['ngày mai','ngay mai'],['hôm qua','hom qua'],['buổi sáng','buoi sang'],
+        ['buổi tối','buoi toi'],['mùa xuân','mua xuan'],['mùa hè','mua he'],['mùa thu','mua thu'],
+        ['mùa đông','mua dong'],['tình yêu','tinh yeu'],['giấc mơ','giac mo'],['hy vọng','hy vong'],
+        ['hòa bình','hoa binh'],['hạnh phúc','hanh phuc'],['âm nhạc','am nhac'],['phim','phim'],
+        ['sách','sach'],['cà phê','ca phe'],['táo','tao']
+      ]
+    },
+    th: {
+      name: 'ไทย (ถอดเสียง)', ui: 'en',
+      words: [
+        ['สวัสดี','sawasdee'],['ขอบคุณ','khobkhun'],['ลาก่อน','lakon'],['น้ำ','nam'],['ไฟ','fai'],['ฟ้า','fa'],
+        ['ทะเล','thale'],['ภูเขา','phukhao'],['แม่น้ำ','maenam'],['ต้นไม้','tonmai'],['ดอกไม้','dokmai'],
+        ['นก','nok'],['หมา','ma'],['แมว','maew'],['บ้าน','ban'],['โรงเรียน','rongsian'],['เพื่อน','phuean'],
+        ['ครู','khru'],['นักเรียน','nakrian'],['ประเทศไทย','prathetthai'],['โลก','lok'],['เวลา','wela'],
+        ['วันนี้','wanni'],['พรุ่งนี้','phrungni'],['เมื่อวาน','mueawan'],['เช้า','chao'],['กลางคืน','klangkhuen'],
+        ['ฤดูใบไม้ผลิ','reudubaimali'],['ฤดูร้อน','reuduron'],['ฤดูใบไม้ร่วง','reudubaimaluang'],
+        ['ฤดูหนาว','reuduhan'],['ความรัก','khwamrak'],['ความฝัน','khwamfan'],['ความหวัง','khwamwang'],
+        ['สันติภาพ','santiphap'],['ความสุข','khwamsuk'],['ดนตรี','dontri'],['หนัง','nang'],['หนังสือ','nangsue'],
+        ['กาแฟ','kafae'],['แอปเปิ้ล','aeppoen']
+      ]
+    },
+    hi: {
+      name: 'हिन्दी (रोमन)', ui: 'en',
+      words: [
+        ['नमस्ते','namaste'],['धन्यवाद','dhanyavaad'],['अलविदा','alvida'],['पानी','paani'],['आग','aag'],
+        ['आकाश','aakash'],['समुद्र','samudra'],['पहाड़','pahad'],['नदी','nadi'],['पेड़','ped'],['फूल','phool'],
+        ['पक्षी','pakshi'],['कुत्ता','kutta'],['बिल्ली','billi'],['घर','ghar'],['स्कूल','school'],['दोस्त','dost'],
+        ['शिक्षक','shikshak'],['छात्र','chhaatra'],['भारत','bharat'],['दुनिया','duniya'],['समय','samay'],
+        ['आज','aaj'],['कल','kal'],['सुबह','subah'],['रात','raat'],['वसंत','vasant'],['गर्मी','garmi'],
+        ['शरद','sharad'],['सर्दी','sardi'],['प्यार','pyaar'],['सपना','sapna'],['आशा','aasha'],
+        ['शांति','shanti'],['खुशी','khushi'],['संगीत','sangeet'],['फिल्म','film'],['किताब','kitaab'],
+        ['कॉफी','coffee'],['सेब','seb']
+      ]
+    },
+    ar: {
+      name: 'العربية (نقحرة)', ui: 'en',
+      words: [
+        ['مرحبا','marhaba'],['شكرا','shukran'],['وداعا','wadaan'],['ماء','maa'],['نار','naar'],['سماء','samaa'],
+        ['بحر','bahr'],['جبل','jabal'],['نهر','nahr'],['شجرة','shajara'],['زهرة','zahra'],['طائر','tair'],
+        ['كلب','kalb'],['قطة','qitta'],['بيت','bait'],['مدرسة','madrasa'],['صديق','sadiq'],['معلم','muallim'],
+        ['طالب','talib'],['عالم','aalam'],['وقت','waqt'],['اليوم','alyawm'],['غدا','ghadan'],['أمس','ams'],
+        ['صباح','sabah'],['ليل','layl'],['ربيع','rabii'],['صيف','saif'],['خريف','kharif'],['شتاء','shita'],
+        ['حب','hubb'],['حلم','hulm'],['أمل','amal'],['سلام','salam'],['سعادة','saada'],['موسيقى','musiqaa'],
+        ['فيلم','film'],['كتاب','kitab'],['قهوة','qahwa'],['تفاح','tuffah']
+      ]
+    },
+    en: {
+      name: 'English', ui: 'en',
+      words: [
+        'the','be','to','of','and','a','in','that','have','it','for','not','on','with','he',
+        'as','you','do','at','this','but','his','by','from','they','we','say','her','she','or',
+        'an','will','my','one','all','would','there','their','what','so','up','out','if','about','who',
+        'get','which','go','me','when','make','can','like','time','no','just','him','know','take','people',
+        'into','year','your','good','some','could','them','see','other','than','then','now','look','only','come',
+        'its','over','think','also','back','after','use','two','how','our','work','first','well','way','even',
+        'new','want','because','any','these','give','day','most','us','great','where','much','before','right','too',
+        'old','same','tell','does','set','three','air','play','small','end','put','home','read','hand','large',
+        'add','land','here','must','big','high','such','follow','why','ask','men','change','went','light','kind',
+        'off','need','house','picture','try','again','animal','point','mother','world','near','build','self','earth','father'
+      ]
+    },
+    es: {
+      name: 'Español', ui: 'en',
+      words: [
+        'hola','casa','agua','sol','luna','libro','mesa','silla','puerta','ventana',
+        'amigo','familia','escuela','ciudad','tiempo','trabajo','comida','perro','gato','verde',
+        'azul','blanco','negro','grande','nuevo','viejo','feliz','mano','pie','ojo',
+        'boca','playa','campo','flor','cielo','mar','tren','coche','calle','plaza',
+        'norte','sur','lunes','martes','jueves','viernes','domingo','mundo','vida','amor',
+        'paz','luz','voz','pan','sal','miel','oro','plata','piedra','tierra',
+        'fuego','viento','lluvia','nieve','calor'
+      ]
+    },
+    fr: {
+      name: 'Français', ui: 'en',
+      words: [
+        'le','la','les','un','une','des','et','ou','mais','je','tu','il','elle','nous','vous',
+        'ils','être','avoir','faire','aller','voir','savoir','pouvoir','vouloir','venir','prendre',
+        'dire','parler','aimer','donner','temps','jour','nuit','matin','soir','maison','école',
+        'ville','pays','monde','vie','amour','paix','joie','eau','feu','terre','air','ciel','mer',
+        'montagne','arbre','fleur','oiseau','chien','chat','livre','table','fenêtre','soleil','lune'
+      ]
+    },
+    de: {
+      name: 'Deutsch', ui: 'en',
+      words: [
+        'der','die','das','und','oder','aber','ich','du','er','sie','es','wir','ihr','sein','haben',
+        'werden','machen','gehen','sehen','wissen','können','wollen','kommen','nehmen','sagen',
+        'sprechen','lieben','geben','zeit','tag','nacht','morgen','abend','haus','schule','stadt',
+        'land','welt','leben','liebe','friede','freude','wasser','feuer','erde','luft','himmel',
+        'meer','berg','baum','blume','vogel','hund','katze','buch','tisch','fenster','sonne','mond'
+      ]
+    },
+    it: {
+      name: 'Italiano', ui: 'en',
+      words: [
+        'il','lo','la','i','gli','le','un','uno','una','e','o','ma','io','tu','lui','lei','noi',
+        'voi','loro','essere','avere','fare','andare','vedere','sapere','potere','volere','venire',
+        'prendere','dire','parlare','amare','dare','tempo','giorno','notte','mattina','sera','casa',
+        'scuola','città','paese','mondo','vita','amore','pace','gioia','acqua','fuoco','terra','aria',
+        'cielo','mare','montagna','albero','fiore','uccello','cane','gatto','libro','tavolo','finestra'
+      ]
+    },
+    pt: {
+      name: 'Português', ui: 'en',
+      words: [
+        'o','a','os','as','um','uma','e','ou','mas','eu','tu','ele','ela','nós','vós','eles','elas',
+        'ser','ter','fazer','ir','ver','saber','poder','querer','vir','pegar','dizer','falar','amar',
+        'dar','tempo','dia','noite','manhã','tarde','casa','escola','cidade','país','mundo','vida',
+        'amor','paz','alegria','água','fogo','terra','ar','céu','mar','montanha','árvore','flor',
+        'pássaro','cachorro','gato','livro','mesa','janela','sol','lua'
+      ]
+    },
+    ru: {
+      name: 'Русский (romanized)', ui: 'en',
+      words: [
+        'ya','ty','on','ona','my','vy','oni','byt','imet','delat','idti','videt','znat','moch',
+        'hotet','prihodit','brat','govorit','lyubit','davat','vremya','den','noch','utro','vecher',
+        'dom','shkola','gorod','strana','mir','zhizn','lyubov','radost','voda','ogon','zemlya',
+        'vozduh','nebo','more','gora','derevo','cvetok','ptica','sobaka','koshka','kniga','stol',
+        'okno','dver','solnce','luna','zvezda','dozhd','sneg','veter'
+      ]
+    },
+    nl: {
+      name: 'Nederlands', ui: 'en',
+      words: [
+        'de','het','een','en','of','maar','ik','jij','hij','zij','wij','jullie','zijn','hebben',
+        'worden','maken','gaan','zien','weten','kunnen','willen','komen','nemen','zeggen','spreken',
+        'liefhebben','geven','tijd','dag','nacht','ochtend','avond','huis','school','stad','land',
+        'wereld','leven','liefde','vrede','vreugde','water','vuur','aarde','lucht','hemel','zee',
+        'berg','boom','bloem','vogel','hond','kat','boek','tafel','raam','zon','maan'
+      ]
+    },
+    pl: {
+      name: 'Polski', ui: 'en',
+      words: [
+        'i','lub','ale','ja','ty','on','ona','my','wy','oni','być','mieć','robić','iść','widzieć',
+        'wiedzieć','móc','chcieć','przyjść','brać','mówić','kochać','dawać','czas','dzień','noc',
+        'rano','wieczór','dom','szkoła','miasto','kraj','świat','życie','miłość','pokój','radość',
+        'woda','ogień','ziemia','powietrze','niebo','morze','góra','drzewo','kwiat','ptak','pies',
+        'kot','książka','stół','okno','słońce','księżyc'
+      ]
+    },
+    tr: {
+      name: 'Türkçe', ui: 'en',
+      words: [
+        've','veya','ama','ben','sen','o','biz','siz','onlar','olmak','sahip','yapmak','gitmek',
+        'görmek','bilmek','gücü','istemek','gelmek','almak','söylemek','sevmek','vermek','zaman',
+        'gün','gece','sabah','akşam','ev','okul','şehir','ülke','dünya','yaşam','aşk','barış','sevinç',
+        'su','ateş','toprak','hava','gökyüzü','deniz','dağ','ağaç','çiçek','kuş','köpek','kedi',
+        'kitap','masa','pencere','güneş','ay'
+      ]
+    },
+    sv: {
+      name: 'Svenska', ui: 'en',
+      words: [
+        'och','eller','men','jag','du','han','hon','vi','ni','de','vara','ha','göra','gå','se','veta',
+        'kunna','vilja','komma','ta','säga','tala','älska','ge','tid','dag','natt','morgon','kväll',
+        'hus','skola','stad','land','värld','liv','kärlek','fred','glädje','vatten','eld','jord',
+        'luft','himmel','hav','berg','träd','blomma','fågel','hund','katt','bok','bord','fönster',
+        'sol','måne'
+      ]
+    },
+    el: {
+      name: 'Ελληνικά (romanized)', ui: 'en',
+      words: [
+        ['γεια','geia'],['ευχαριστώ','efcharisto'],['αντίο','antio'],['νερό','nero'],['φωτιά','fotia'],
+        ['ουρανός','ouranos'],['θάλασσα','thalassa'],['βουνό','vouno'],['ποτάμι','potami'],['δέντρο','dentro'],
+        ['λουλούδι','louloudi'],['πουλί','pouli'],['σκύλος','skylos'],['γάτα','gata'],['σπίτι','spiti'],
+        ['σχολείο','scholeio'],['φίλος','filos'],['δάσκαλος','daskalos'],['μαθητής','mathitis'],['κόσμος','kosmos'],
+        ['χρόνος','chronos'],['σήμερα','simera'],['αύριο','avrio'],['χθες','chthes'],['πρωί','proi'],
+        ['νύχτα','nychta'],['άνοιξη','anoixi'],['καλοκαίρι','kalokairi'],['φθινόπωρο','fthinoporo'],
+        ['χειμώνας','cheimonas'],['αγάπη','agapi'],['όνειρο','oneiro'],['ελπίδα','elpida'],['ειρήνη','eirini'],
+        ['χαρά','chara'],['μουσική','mousiki'],['ταινία','tainia'],['βιβλίο','vivlio'],['καφές','kafes'],['μήλο','milo']
+      ]
+    },
+    id: {
+      name: 'Bahasa Indonesia', ui: 'en',
+      words: [
+        'dan','atau','tapi','saya','kamu','dia','kami','kalian','mereka','menjadi','punya','membuat',
+        'pergi','melihat','tahu','bisa','mau','datang','ambil','bilang','cinta','beri','waktu','hari',
+        'malam','pagi','sore','rumah','sekolah','kota','negara','dunia','hidup','damai','gembira',
+        'air','api','tanah','udara','langit','laut','gunung','pohon','bunga','burung','anjing','kucing',
+        'buku','meja','jendela','matahari','bulan'
+      ]
+    }
+  };
+
+  const UI = {
+    zh: {
+      title: '⚡ 极速打字 · Typing Rush',
+      ready: '准备开始',
+      intro: '60 秒内打出尽可能多的单词',
+      pressStart: '按 <kbd>空格</kbd> / <kbd>Enter</kbd> 或点击按钮开始',
+      startBtn: '开始挑战',
+      againBtn: '再来一局',
+      timeUp: '⏱ 时间到！',
+      time: '剩余时间',
+      wpm: 'WPM',
+      acc: '准确率',
+      count: '单词数',
+      hint: '打错的字符会被忽略并计入失误 · <kbd>Backspace</kbd> 删除 · <kbd>空格</kbd> 进入下一个单词',
+      spaceKey: '空格',
+      tierSuffix: '打字员',
+      tiers: { legend: '传奇', gold: '黄金', silver: '白银', bronze: '青铜', novice: '新手' }
+    },
+    en: {
+      title: '⚡ Typing Rush',
+      ready: 'Ready?',
+      intro: 'Type as many words as you can in 60 seconds',
+      pressStart: 'Press <kbd>Space</kbd> / <kbd>Enter</kbd> or click to start',
+      startBtn: 'Start',
+      againBtn: 'Play Again',
+      timeUp: '⏱ Time is up!',
+      time: 'TIME',
+      wpm: 'WPM',
+      acc: 'ACCURACY',
+      count: 'WORDS',
+      hint: 'Wrong chars are ignored & counted · <kbd>Backspace</kbd> delete · <kbd>Space</kbd> next word',
+      spaceKey: 'SPACE',
+      tierSuffix: 'Typist',
+      tiers: { legend: 'Legend', gold: 'Gold', silver: 'Silver', bronze: 'Bronze', novice: 'Novice' }
+    }
+  };
+
+  /* ================= 配置 ================= */
+  const GAME_SECONDS = 60;
+  const POOL_SIZE = 220;
+  const SCROLL_ANCHOR = 0.16;
+  const BASE_W = 960;
+  const BASE_H = 540;
+
+  /* ================= DOM ================= */
+  const $ = (id) => document.getElementById(id);
+  const wordsEl    = $('words');
+  const viewport   = $('viewport');
+  const overlay    = $('overlay');
+  const timefill   = $('timefill');
+  const keyboardEl = $('keyboard');
+  const langSelect = $('lang-select');
+  const stageFrame = $('stage-frame');
+  const appEl      = $('app');
+
+  /* ================= 状态 ================= */
+  let currentLang = 'zh';
+  let words = [];
+  let wordEls = [];
+  let wordIndex = 0;
+  let buf = '';
+  let correctChars = 0;
+  let errors = 0;
+  let wordsTyped = 0;
+  let running = false;
+  let startTime = 0;
+  let finalElapsed = 0;
+  let timeLeft = GAME_SECONDS;
+  let tickId = null;
+  let hasPlayed = false;
+  let adBreakActive = false;
+
+  /* ================================================================
+     16:9 等比缩放
+  ================================================================ */
+  function fitStage() {
+    const fw = stageFrame.clientWidth;
+    const fh = stageFrame.clientHeight;
+    const scale = Math.min(fw / BASE_W, fh / BASE_H);
+    appEl.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', fitStage);
+  window.addEventListener('orientationchange', fitStage);
+
+  /* ================================================================
+     Poki SDK 封装（本地无 SDK 时自动降级）
+  ================================================================ */
+  const Poki = {
+    ready: false,
+    gameplayActive: false,
+    loadingSent: false,
+
+    init() {
+      if (typeof PokiSDK === 'undefined') {
+        this.ready = true;
+        return;
+      }
+      try {
+        PokiSDK.init().then(() => {
+          this.ready = true;
+          if (!this.loadingSent) {
+            this.loadingSent = true;
+            try { PokiSDK.gameLoadingFinished(); } catch (e) {}
+          }
+          // SDK 加载完成时如果玩家已在游戏中，补发 gameplayStart
+          if (running && !this.gameplayActive) this.gameplayStart();
+        }).catch(() => {
+          this.ready = true;
+        });
+      } catch (e) {
+        this.ready = true;
+      }
+    },
+
+    gameplayStart() {
+      if (!this.ready || this.gameplayActive) return;
+      this.gameplayActive = true;
+      try { PokiSDK.gameplayStart(); } catch (e) {}
+    },
+
+    gameplayStop() {
+      if (!this.ready || !this.gameplayActive) return;
+      this.gameplayActive = false;
+      try { PokiSDK.gameplayStop(); } catch (e) {}
+    },
+
+    commercialBreak() {
+      if (!this.ready || typeof PokiSDK === 'undefined') {
+        return Promise.resolve();
+      }
+      return PokiSDK.commercialBreak().catch(() => {});
+    }
+  };
+
+  (function loadPokiSDK() {
+    const s = document.createElement('script');
+    s.src = 'https://game-sdk.poki.com/scripts/v2/poki-sdk.js';
+    s.onload = () => Poki.init();
+    s.onerror = () => { Poki.ready = true; };
+    document.head.appendChild(s);
+  })();
+
+  /* ================================================================
+     字符归一化
+  ================================================================ */
+  const SPECIAL_CHARS = { 'ı': 'i', 'İ': 'i', 'đ': 'd', 'Đ': 'd' };
+
+  function normalizeStr(s) {
+    let out = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    out = out.replace(/[ıİđĐ]/g, (c) => SPECIAL_CHARS[c] || c);
+    return out;
+  }
+  function charsMatch(inputCh, expectedCh) {
+    return normalizeStr(inputCh) === normalizeStr(expectedCh);
+  }
+
+  /* ================= 工具 ================= */
+  function normalizeWord(item) {
+    return Array.isArray(item)
+      ? { display: item[0], input: item[1] }
+      : { display: item, input: item };
+  }
+
+  function randomWords(n) {
+    const pool = LANGUAGES[currentLang].words;
+    const out = [];
+    let last = null;
+    while (out.length < n) {
+      const raw = pool[(Math.random() * pool.length) | 0];
+      if (raw === last) continue;
+      out.push(normalizeWord(raw));
+      last = raw;
+    }
+    return out;
+  }
+
+  /* ================= 构建单词区 ================= */
+  function makeWordEl(item) {
+    const el = document.createElement('span');
+    el.className = 'word';
+
+    if (item.display !== item.input) {
+      el.classList.add('multi');
+      const dt = document.createElement('span');
+      dt.className = 'display-text';
+      dt.textContent = item.display;
+      const it = document.createElement('span');
+      it.className = 'input-text';
+      for (const ch of item.input) {
+        const s = document.createElement('span');
+        s.className = 'char';
+        s.textContent = ch;
+        it.appendChild(s);
+      }
+      el.appendChild(dt);
+      el.appendChild(it);
+    } else {
+      for (const ch of item.input) {
+        const s = document.createElement('span');
+        s.className = 'char';
+        s.textContent = ch;
+        el.appendChild(s);
+      }
+    }
+    return el;
+  }
+
+  function appendWords(items) {
+    const frag = document.createDocumentFragment();
+    for (const item of items) {
+      const el = makeWordEl(item);
+      frag.appendChild(el);
+      words.push(item);
+      wordEls.push(el);
+    }
+    wordsEl.appendChild(frag);
+  }
+
+  function buildBoard() {
+    wordsEl.innerHTML = '';
+    words = [];
+    wordEls = [];
+    appendWords(randomWords(POOL_SIZE));
+    wordsEl.style.transition = 'none';
+    wordsEl.style.transform = 'translateX(0)';
+    void wordsEl.offsetWidth;
+    wordsEl.style.transition = '';
+  }
+
+  /* ================= 构建虚拟键盘 ================= */
+  function makeKey(label, value, extra) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'key' + (extra ? ' ' + extra : '');
+    b.textContent = label;
+    b.dataset.k = value;
+    return b;
+  }
+
+  function buildKeyboard() {
+    keyboardEl.innerHTML = '';
+    const layout = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+    layout.forEach((letters, idx) => {
+      const row = document.createElement('div');
+      row.className = 'kb-row';
+      for (const ch of letters) row.appendChild(makeKey(ch, ch));
+      if (idx === 2) row.appendChild(makeKey('⌫', '⌫', 'key-wide'));
+      keyboardEl.appendChild(row);
+    });
+    const lastRow = document.createElement('div');
+    lastRow.className = 'kb-row';
+    const spaceKey = makeKey('SPACE', ' ', 'key-space');
+    spaceKey.id = 'space-key';
+    lastRow.appendChild(spaceKey);
+    keyboardEl.appendChild(lastRow);
+  }
+
+  /* ================= 渲染 ================= */
+  function getCharContainer(el) {
+    return el.classList.contains('multi') ? el.querySelector('.input-text') : el;
+  }
+
+  function renderCurrent() {
+    const el = wordEls[wordIndex];
+    if (!el) return;
+    const item = words[wordIndex];
+    const chars = getCharContainer(el).children;
+
+    for (let i = 0; i < chars.length; i++) {
+      const k = chars[i];
+      let cls = 'char';
+      if (i < buf.length) cls += ' correct';
+      else if (i === buf.length) cls += ' caret';
+      k.className = cls;
+    }
+
+    if (el.classList.contains('multi')) {
+      el.querySelector('.display-text').classList.toggle(
+        'complete',
+        buf.length === item.input.length
+      );
+    }
+  }
+
+  function scrollToActive() {
+    const el = wordEls[wordIndex];
+    if (!el) return;
+    const target = Math.max(0, el.offsetLeft - viewport.clientWidth * SCROLL_ANCHOR);
+    wordsEl.style.transform = `translateX(${-target}px)`;
+  }
+
+  function flashError() {
+    const el = wordEls[wordIndex];
+    if (!el) return;
+    const chars = getCharContainer(el).children;
+    const i = Math.min(buf.length, chars.length - 1);
+    const c = chars[i];
+    if (!c) return;
+    c.classList.add('error');
+    clearTimeout(c._errTimer);
+    c._errTimer = setTimeout(() => c.classList.remove('error'), 200);
+  }
+
+  /* ================= 统计 ================= */
+  function updateStats() {
+    const elapsed = running ? (Date.now() - startTime) / 1000 : finalElapsed;
+    const mins = elapsed / 60;
+    const wpm = mins > 0.03 ? Math.round((correctChars / 5) / mins) : 0;
+    const total = correctChars + errors;
+    const acc = total === 0 ? 100 : Math.round((correctChars / total) * 100);
+
+    $('wpm').textContent = wpm;
+    $('acc').textContent = acc + '%';
+    $('count').textContent = wordsTyped;
+    return { wpm, acc };
+  }
+
+  /* ================= 通关奖励 ================= */
+  function getTier(wpm, acc) {
+    if (wpm >= 60 && acc >= 95) return { icon: '🏆', key: 'legend', color: '#ffd166' };
+    if (wpm >= 45 && acc >= 90) return { icon: '🥇', key: 'gold',   color: '#f6c445' };
+    if (wpm >= 30 && acc >= 85) return { icon: '🥈', key: 'silver', color: '#c9d6e3' };
+    if (wpm >= 15)              return { icon: '🥉', key: 'bronze', color: '#d08c54' };
+    return { icon: '🌱', key: 'novice', color: '#5ce1a0' };
+  }
+
+  function popConfetti() {
+    const box = document.createElement('div');
+    box.className = 'confetti';
+    const colors = ['#5ce1a0', '#61dafb', '#ffd166', '#ff5d6c', '#c9d6e3'];
+    for (let i = 0; i < 80; i++) {
+      const p = document.createElement('i');
+      p.style.left = Math.random() * 100 + 'vw';
+      p.style.background = colors[i % colors.length];
+      p.style.animationDuration = (1.8 + Math.random() * 1.8) + 's';
+      p.style.animationDelay = (Math.random() * 0.6) + 's';
+      box.appendChild(p);
+    }
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 4500);
+  }
+
+  /* ================= 界面语言 ================= */
+  function currentUI() {
+    return UI[LANGUAGES[currentLang].ui];
+  }
+
+  function applyLanguage() {
+    const t = currentUI();
+    $('title').textContent = t.title;
+    $('timer-label').textContent = t.time;
+    $('wpm-label').textContent = t.wpm;
+    $('acc-label').textContent = t.acc;
+    $('count-label').textContent = t.count;
+    $('hint').innerHTML = t.hint;
+    const spaceKey = $('space-key');
+    if (spaceKey) spaceKey.textContent = t.spaceKey;
+  }
+
+  function showReadyOverlay() {
+    const t = currentUI();
+    $('ov-title').textContent = t.ready;
+    $('ov-text').innerHTML = `${t.intro}<br /><span class="dim">${t.pressStart}</span>`;
+    $('ov-btn').textContent = t.startBtn;
+  }
+
+  /* ================= 游戏流程 ================= */
+  function resetToReady() {
+    running = false;
+    clearInterval(tickId);
+    Poki.gameplayStop();
+
+    buildBoard();
+    wordIndex = 0;
+    buf = '';
+    correctChars = 0;
+    errors = 0;
+    wordsTyped = 0;
+    finalElapsed = 0;
+    timeLeft = GAME_SECONDS;
+
+    $('timer').textContent = GAME_SECONDS;
+    $('timer').classList.remove('hurry');
+    timefill.style.width = '100%';
+    timefill.classList.remove('low');
+
+    showReadyOverlay();
+    overlay.classList.remove('hidden');
+
+    if (wordEls[0]) wordEls[0].classList.add('active');
+    renderCurrent();
+    updateStats();
+  }
+
+  function startGame() {
+    if (running) return;
+
+    buildBoard();
+    wordIndex = 0;
+    buf = '';
+    correctChars = 0;
+    errors = 0;
+    wordsTyped = 0;
+    finalElapsed = 0;
+    timeLeft = GAME_SECONDS;
+    running = true;
+    startTime = Date.now();
+
+    overlay.classList.add('hidden');
+    timefill.style.width = '100%';
+    timefill.classList.remove('low');
+    $('timer').textContent = GAME_SECONDS;
+    $('timer').classList.remove('hurry');
+
+    wordEls[0].classList.add('active');
+    renderCurrent();
+    scrollToActive();
+    updateStats();
+
+    clearInterval(tickId);
+    tickId = setInterval(tick, 100);
+  }
+
+  function tick() {
+    const elapsed = (Date.now() - startTime) / 1000;
+    timeLeft = Math.max(0, GAME_SECONDS - elapsed);
+
+    $('timer').textContent = Math.ceil(timeLeft);
+    timefill.style.width = (timeLeft / GAME_SECONDS) * 100 + '%';
+
+    if (timeLeft <= 10) {
+      timefill.classList.add('low');
+      $('timer').classList.add('hurry');
+    }
+
+    updateStats();
+    if (timeLeft <= 0) endGame();
+  }
+
+  function endGame() {
+    if (!running) return;
+    running = false;
+    clearInterval(tickId);
+    finalElapsed = GAME_SECONDS;
+
+    Poki.gameplayStop();
+    hasPlayed = true;
+
+    const { wpm, acc } = updateStats();
+    const tier = getTier(wpm, acc);
+    const t = currentUI();
+
+    $('ov-title').textContent = t.timeUp;
+    $('ov-text').innerHTML = `
+      <div class="tier">${tier.icon}</div>
+      <div class="tier-name" style="color:${tier.color}">${t.tiers[tier.key]} ${t.tierSuffix}</div>
+      <div class="result">
+        <div><b>${wpm}</b><span>${t.wpm}</span></div>
+        <div><b>${acc}%</b><span>${t.acc}</span></div>
+        <div><b>${wordsTyped}</b><span>${t.count}</span></div>
+      </div>`;
+    $('ov-btn').textContent = t.againBtn;
+    overlay.classList.remove('hidden');
+
+    if (tier.key === 'gold' || tier.key === 'legend') popConfetti();
+
+    const cur = wordEls[wordIndex];
+    if (cur) {
+      for (const c of getCharContainer(cur).children) c.classList.remove('caret');
+      const dt = cur.querySelector('.display-text');
+      if (dt) dt.classList.remove('complete');
+    }
+  }
+
+  function advanceWord() {
+    const el = wordEls[wordIndex];
+    if (el) {
+      el.classList.remove('active');
+      el.classList.add('done');
+      for (const c of getCharContainer(el).children) c.classList.remove('caret');
+    }
+
+    wordsTyped++;
+    wordIndex++;
+    buf = '';
+
+    if (wordIndex >= words.length - 5) appendWords(randomWords(120));
+
+    const next = wordEls[wordIndex];
+    if (next) next.classList.add('active');
+
+    renderCurrent();
+    scrollToActive();
+    updateStats();
+  }
+
+  /* ================= 输入处理 ================= */
+  function ensureGameplayStart() {
+    if (!Poki.gameplayActive) Poki.gameplayStart();
+  }
+
+  function inputChar(ch) {
+    if (!running) return;
+    const word = words[wordIndex];
+    if (!word || buf.length >= word.input.length) return;
+
+    ensureGameplayStart();
+
+    if (charsMatch(ch, word.input[buf.length])) {
+      buf += ch;
+      correctChars++;
+      renderCurrent();
+      updateStats();
+    } else {
+      errors++;
+      flashError();
+      updateStats();
+    }
+  }
+
+  function pressSpace() {
+    if (!running || buf.length === 0) return;
+    ensureGameplayStart();
+
+    if (buf.length === words[wordIndex].input.length) {
+      advanceWord();
+    } else {
+      errors++;
+      flashError();
+      updateStats();
+    }
+  }
+
+  function pressBackspace() {
+    if (!running || buf.length === 0) return;
+    ensureGameplayStart();
+    buf = buf.slice(0, -1);
+    renderCurrent();
+  }
+
+  /* ================= 物理键盘 ================= */
+  function onKeyDown(e) {
+    if (adBreakActive) return;
+    if (e.isComposing || e.key === 'Process') return;
+    if (e.key === 'Tab') return;
+
+    if (!running) {
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        if (!overlay.classList.contains('hidden')) handleStartClick();
+      }
+      return;
+    }
+
+    if (e.key === 'Backspace') {
+      e.preventDefault();
+      pressBackspace();
+      return;
+    }
+
+    if (e.key === ' ') {
+      e.preventDefault();
+      pressSpace();
+      return;
+    }
+
+    if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    inputChar(e.key);
+  }
+
+  /* ================= 虚拟键盘 ================= */
+  let lastKeyVal = '';
+  let lastKeyTime = 0;
+
+  function onVirtualKeyDown(e) {
+    if (adBreakActive) return;
+    const btn = e.target.closest('.key');
+    if (!btn) return;
+    e.preventDefault();
+
+    const k = btn.dataset.k;
+    const now = performance.now();
+    if (k === lastKeyVal && now - lastKeyTime < 60) return;
+    lastKeyVal = k;
+    lastKeyTime = now;
+
+    if (running) {
+      if (k === ' ') pressSpace();
+      else if (k === '⌫') pressBackspace();
+      else inputChar(k);
+    }
+
+    btn.classList.add('pressed');
+    clearTimeout(btn._pressTimer);
+    btn._pressTimer = setTimeout(() => btn.classList.remove('pressed'), 110);
+  }
+
+  /* ================= 开始 / 再来一局 ================= */
+  async function handleStartClick() {
+    if (running) return;
+
+    // 再玩一局时先走商业广告，广告期间禁用输入
+    if (hasPlayed && !Poki.gameplayActive) {
+      adBreakActive = true;
+      await Poki.commercialBreak();
+      adBreakActive = false;
+    }
+    startGame();
+  }
+
+  $('ov-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    handleStartClick();
+  });
+
+  viewport.addEventListener('click', () => {
+    if (!running && !overlay.classList.contains('hidden')) handleStartClick();
+  });
+
+  /* ================= 语言切换 ================= */
+  langSelect.addEventListener('change', () => {
+    currentLang = langSelect.value;
+    applyLanguage();
+    resetToReady();
+  });
+
+  /* ================= 触摸设备识别 ================= */
+  function detectTouch() {
+    const touch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+    if (touch) document.body.classList.add('touch');
+  }
+
+  /* ================= 初始化 ================= */
+  detectTouch();
+  fitStage();
+  currentLang = langSelect.value;
+  applyLanguage();
+  buildKeyboard();
+  resetToReady();
+
+  document.addEventListener('keydown', onKeyDown);
+  keyboardEl.addEventListener('pointerdown', onVirtualKeyDown);
+
+  window.addEventListener('resize', () => {
+    fitStage();
+    if (running) scrollToActive();
+  });
+})();
+</script>
+</body>
+</html>
