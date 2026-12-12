@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>极域课堂 · 退出控制屏幕方法介绍</title>
+<style>
+  :root{
+    --bg:#0d1117;
+    --panel:#161b22;
+    --panel-2:#1c2330;
+    --line:#2a3240;
+    --txt:#e6edf3;
+    --sub:#8b949e;
+    --accent:#3b82f6;
+    --accent-2:#22d3ee;
+    --ok:#22c55e;
+    --warn:#f59e0b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+    background:var(--bg);
+    color:var(--txt);
+    line-height:1.7;
+    overflow-x:hidden;
+  }
+
+  /* 背景光效 */
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    background:
+      radial-gradient(600px 400px at 15% -5%, rgba(59,130,246,.18), transparent 70%),
+      radial-gradient(600px 400px at 85% 10%, rgba(34,211,238,.12), transparent 70%);
+    pointer-events:none;
+    z-index:0;
+  }
+
+  .wrap{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:0 20px 80px}
+
+  /* 顶部 */
+  header{
+    text-align:center;
+    padding:80px 0 50px;
+  }
+  .badge{
+    display:inline-block;
+    font-size:13px;
+    letter-spacing:2px;
+    color:var(--accent-2);
+    border:1px solid rgba(34,211,238,.35);
+    background:rgba(34,211,238,.08);
+    padding:5px 14px;
+    border-radius:999px;
+    margin-bottom:22px;
+  }
+  h1{
+    font-size:clamp(28px,5vw,44px);
+    line-height:1.25;
+    letter-spacing:1px;
+    background:linear-gradient(90deg,#fff,#9ec5ff 55%,#63e6f0);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  header p{
+    margin-top:16px;
+    color:var(--sub);
+    font-size:15px;
+  }
+
+  /* 卡片通用 */
+  .card{
+    background:linear-gradient(180deg,var(--panel),var(--panel-2));
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:26px 26px;
+    margin-bottom:22px;
+    box-shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+
+  /* 方法总览 */
+  .method-title{
+    display:flex;align-items:center;gap:12px;
+    font-size:20px;font-weight:700;margin-bottom:8px;
+  }
+  .method-title .dot{
+    width:10px;height:10px;border-radius:50%;
+    background:var(--ok);
+    box-shadow:0 0 0 4px rgba(34,197,94,.18);
+    flex:none;
+  }
+  .method-desc{color:var(--sub);font-size:14.5px;margin-bottom:4px}
+
+  /* 步骤 */
+  .step{
+    display:flex;gap:18px;
+    padding:22px 0;
+    border-top:1px dashed var(--line);
+  }
+  .step:first-of-type{border-top:none}
+  .num{
+    flex:none;
+    width:40px;height:40px;border-radius:12px;
+    display:grid;place-items:center;
+    font-weight:800;font-size:16px;
+    color:#fff;
+    background:linear-gradient(135deg,#3b82f6,#22d3ee);
+    box-shadow:0 6px 18px rgba(59,130,246,.35);
+  }
+  .step-body{flex:1;min-width:0}
+  .step h3{font-size:16.5px;margin-bottom:10px}
+  .step p{color:var(--sub);font-size:14.5px}
+
+  /* 按键样式 */
+  kbd{
+    display:inline-block;
+    font-family:inherit;
+    font-size:13px;
+    font-weight:700;
+    padding:3px 9px;
+    margin:0 2px;
+    color:#dfe8f5;
+    background:#222b39;
+    border:1px solid #38445a;
+    border-bottom-width:3px;
+    border-radius:7px;
+    line-height:1.4;
+  }
+
+  /* 代码块 */
+  .code{
+    position:relative;
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    background:#0a0e14;
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:15px 16px;
+    margin-top:14px;
+    font-family:Consolas,"Courier New",monospace;
+    font-size:14.5px;
+    color:#7ee787;
+    overflow-x:auto;
+    white-space:nowrap;
+  }
+  .copy{
+    flex:none;
+    cursor:pointer;
+    font-family:inherit;
+    font-size:13px;
+    color:#cfe1ff;
+    background:rgba(59,130,246,.15);
+    border:1px solid rgba(59,130,246,.45);
+    border-radius:8px;
+    padding:6px 13px;
+    transition:.2s;
+  }
+  .copy:hover{background:rgba(59,130,246,.3)}
+  .copy.done{color:#0d1117;background:var(--ok);border-color:var(--ok)}
+
+  /* 提示框 */
+  .tips{border-left:3px solid var(--warn)}
+  .tips h4{font-size:15.5px;margin-bottom:12px;color:#ffd28a}
+  .tips ul{list-style:none}
+  .tips li{
+    position:relative;
+    padding-left:20px;
+    margin-bottom:10px;
+    font-size:14.5px;
+    color:var(--sub);
+  }
+  .tips li::before{
+    content:"";
+    position:absolute;left:0;top:10px;
+    width:6px;height:6px;border-radius:50%;
+    background:var(--warn);
+  }
+  .tips li b{color:#e6edf3;font-weight:600}
+
+  /* 免责 */
+  .notice{
+    text-align:center;
+    font-size:13px;
+    color:#6b7684;
+    margin-top:36px;
+    line-height:1.9;
+  }
+
+  /* 移动端 */
+  @media (max-width:600px){
+    header{padding:56px 0 34px}
+    .card{padding:20px 18px;border-radius:14px}
+    .step{gap:13px}
+    .num{width:34px;height:34px;border-radius:10px;font-size:14px}
+    .code{flex-direction:column;align-items:flex-start;white-space:normal;word-break:break-all}
+    .copy{width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="badge">WINDOWS · 命令行方法</span>
+    <h1>极域课堂 · 退出控制屏幕</h1>
+    <p>三步结束 StudentMain 进程，解除屏幕受控状态</p>
+  </header>
+
+  <!-- 方法总览 -->
+  <section class="card">
+    <div class="method-title"><span class="dot"></span>方法一：命令提示符强制结束进程</div>
+    <p class="method-desc">适用于 Windows 系统，操作简单、无需安装任何软件。</p>
+  </section>
+
+  <!-- 步骤 -->
+  <section class="card">
+
+    <div class="step">
+      <div class="num">1</div>
+      <div class="step-body">
+        <h3>打开「运行」窗口</h3>
+        <p>同时按下键盘上的 <kbd>Win</kbd> + <kbd>R</kbd>，屏幕左下角会弹出一个「运行」小窗口。</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">2</div>
+      <div class="step-body">
+        <h3>启动命令提示符</h3>
+        <p>在运行窗口的输入框中输入 <kbd>cmd</kbd>，然后按下回车键（Enter），会弹出一个黑色的命令提示符窗口。</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">3</div>
+      <div class="step-body">
+        <h3>输入结束进程命令</h3>
+        <p>在 cmd 窗口中输入下面这行命令，按回车执行：</p>
+        <div class="code">
+          <span id="cmdText">taskkill /f /im StudentMain.exe</span>
+          <button class="copy" id="copyBtn" type="button">复制命令</button>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- 提示 -->
+  <section class="card tips">
+    <h4>⚠ 常见问题与提示</h4>
+    <ul>
+      <li>命令中的 <b>StudentMain.exe</b> 是极域客户端的主进程名，大小写不敏感，但拼写要准确。</li>
+      <li>执行成功后，cmd 会提示「成功：已终止进程」，此时屏幕控制即被解除。</li>
+      <li>若提示「<b>拒绝访问</b>」，说明当前权限不足：可在开始菜单搜索「cmd」，右键选择「<b>以管理员身份运行</b>」，再执行一次命令。</li>
+      <li>若提示「<b>没有找到进程</b>」，可能是进程名不同（如被改名），可在任务管理器「详细信息」中查找实际名称。</li>
+      <li>本方法仅解除当前这一次的控制状态，若教师端重新下发或程序自动重启，可能需要再次执行。</li>
+    </ul>
+  </section>
+
+  <p class="notice">
+    本页面仅用于计算机基础知识的学习与交流。<br>
+    请在遵守学校课堂纪律与相关管理规定的前提下使用。
+  </p>
+
+</div>
+
+<script>
+  const btn = document.getElementById('copyBtn');
+  const text = document.getElementById('cmdText').textContent.trim();
+
+  btn.addEventListener('click', async () => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        // 兼容非 HTTPS / 旧浏览器
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      btn.textContent = '✓ 已复制';
+      btn.classList.add('done');
+      setTimeout(() => {
+        btn.textContent = '复制命令';
+        btn.classList.remove('done');
+      }, 1800);
+    } catch (e) {
+      btn.textContent = '复制失败，请手动选择';
+    }
+  });
+</script>
+</body>
+</html>
