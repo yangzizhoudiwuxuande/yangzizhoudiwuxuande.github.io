@@ -1,0 +1,11 @@
+sudo sh -c '
+ARCH=$(dpkg --print-architecture)
+BR=/etc/calamares/branding/nadbine
+grep -q "^slideshow:" $BR/branding.desc || sed -i "/^componentName:/a slideshow: \"show.qml\"" $BR/branding.desc
+[ -f $BR/show.qml ]    || cp /etc/calamares/branding/debian/show.qml    $BR/show.qml
+[ -f $BR/slide1.png ]  || cp /etc/calamares/branding/debian/slide1.png  $BR/slide1.png
+apt-get update && apt-get install -y grub-efi-$ARCH
+H=$(find / -name calamares-bootloader-config 2>/dev/null | head -1)
+[ -n "$H" ] && sed -i -E "s/(^|[^-a-zA-Z0-9_])grub-efi([^-a-zA-Z0-9_]|\$)/\1grub-efi-$ARCH\2/g" "$H"
+exec calamares -d
+'
